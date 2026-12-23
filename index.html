@@ -69,7 +69,7 @@
     }
     .hero small { opacity: 0.9; font-weight: 700; }
     .hero h2 { margin: 6px 0 12px; font-size: 32px; letter-spacing: -0.5px; }
-    .hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .hero-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .mini { background: rgba(255,255,255,0.18); border-radius: 14px; padding: 9px; font-size: 11px; }
     .mini b { display: block; font-size: 14px; margin-top: 2px; }
     .input, select {
@@ -107,6 +107,14 @@
     .msg { font-size: 12px; font-weight: 700; color: var(--pink-dark); min-height: 18px; margin-top: 6px; }
     .link-row { text-align: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
     .link-row button { border: none; background: none; color: var(--pink-dark); font-weight: 800; text-decoration: underline; cursor: pointer; }
+    .wd-status-box { margin-top: 10px; display: grid; gap: 8px; }
+    .wd-pill {
+      border-radius: 16px; padding: 11px 13px; font-size: 12px; font-weight: 800;
+      border: 1px solid var(--border); background: #fff8fb;
+    }
+    .wd-pill.pending { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+    .wd-pill.approved { color: var(--ok); background: #dcfce7; border-color: #86efac; }
+    .wd-pill.rejected { color: var(--bad); background: #fee2e2; border-color: #fca5a5; }
     .bottom-nav {
       display: none;
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -201,7 +209,6 @@
         <div class="hero-grid">
           <div class="mini">Plan<b id="wPlan">None</b></div>
           <div class="mini">Daily<b id="wDaily">Rs. 0</b></div>
-          <div class="mini">Approved WD<b id="wApproved">Rs. 0</b></div>
         </div>
       </div>
       <div class="card">
@@ -221,6 +228,7 @@
         <input class="input" id="wdAmount" type="number" min="1" placeholder="Enter PKR amount" />
         <button class="btn" onclick="requestWD()">Request Withdrawal</button>
         <div class="msg" id="wdMsg"></div>
+        <div class="wd-status-box" id="wdStatusBox"></div>
       </div>
     </section>
 
@@ -243,9 +251,10 @@
       { id: "plan4", name: "Plan 4", fee: 1800, tasks: 8, label: "8 tasks", daily: 900 }
     ];
     const ADMIN_PIN = "2a4r3xi8@#$321";
-    let selectedPlan = PLANS[0], wdMethod = "JazzCash", adminOpen = false;
+    const TASK_SECONDS = 10;
+    let selectedPlan = PLANS[0], wdMethod = "JazzCash", adminOpen = false, taskTimer = null, taskEndsAt = 0;
     let db = JSON.parse(localStorage.getItem("earnadz_final_v1") || "null") || {
-      user: null, activePlanId: null, pendingDeposit: null, balance: 0, approvedWD: 0, doneToday: 0, reqs: []
+      user: null, activePlanId: null, pendingDeposit: null, balance: 0, doneToday: 0, reqs: []
     };
     function save() { localStorage.setItem("earnadz_final_v1", JSON.stringify(db)); render(); }
     function toggleDrawer(open) { drawer.classList.toggle("open", open); backdrop.classList.toggle("open", open); render(); }
@@ -296,16 +305,34 @@
     function doTask() {
       const plan = PLANS.find(p => p.id === db.activePlanId);
       if (!plan || db.doneToday >= plan.tasks) return (taskMsg.textContent = "Aaj ke tasks complete ho chuke hain.");
-      const earn = Math.round(plan.daily / plan.tasks);
-      db.doneToday += 1; db.balance += earn;
-      taskMsg.textContent = `+Rs. ${earn} wallet mein add ho gaye.`; save();
+      if (taskEndsAt > Date.now()) return;
+      taskEndsAt = Date.now() + TASK_SECONDS * 1000;
+      taskMsg.textContent = `Task chal raha hai... ${TASK_SECONDS}s wait karein.`;
+      render();
+      clearInterval(taskTimer);
+      taskTimer = setInterval(() => {
+        const left = Math.ceil((taskEndsAt - Date.now()) / 1000);
+        if (left > 0) {
+          doTaskBtn.textContent = `Wait ${left}s...`;
+          return;
+        }
+        clearInterval(taskTimer);
+        taskTimer = null;
+        taskEndsAt = 0;
+        const earn = Math.round(plan.daily / plan.tasks);
+        db.doneToday += 1;
+        db.balance += earn;
+        taskMsg.textContent = `+Rs. ${earn} wallet mein add ho gaye.`;
+        save();
+      }, 250);
     }
     function requestWD() {
       const acc = wdAccount.value.trim(), amt = Number(wdAmount.value);
       if (!acc || !amt || amt <= 0) return (wdMsg.textContent = "Account number aur amount likhein.");
+      if (amt > db.balance) return (wdMsg.textContent = "Wallet balance se zyada amount nahi ho sakti.");
       db.reqs.unshift({ id: Date.now() + Math.random(), type: "WITHDRAWAL", user: db.user || { name: "Member" }, method: wdMethod, account: acc, holder: wdHolder.value.trim(), amount: amt, status: "Pending" });
       wdAccount.value = ""; wdHolder.value = ""; wdAmount.value = "";
-      wdMsg.textContent = `${wdMethod} withdrawal request submit ho gayi.`; save();
+      wdMsg.textContent = `${wdMethod} withdrawal request submit ho gayi (Pending).`; save();
     }
     function unlockAdmin() {
       if (adminPin.value === ADMIN_PIN) { adminOpen = true; adminLock.style.display = "none"; adminPanel.style.display = "block"; render(); }
@@ -319,8 +346,22 @@
         if (status === "Approved") { db.activePlanId = r.planId; db.pendingDeposit = null; db.doneToday = 0; openPage("dashboard"); }
         else db.pendingDeposit = null;
       }
-      if (r.type === "WITHDRAWAL" && status === "Approved") { db.balance = Math.max(0, db.balance - r.amount); db.approvedWD += r.amount; }
+      if (r.type === "WITHDRAWAL" && status === "Approved") {
+        db.balance = Math.max(0, db.balance - r.amount);
+      }
       save();
+    }
+    function renderWDStatus() {
+      const wds = db.reqs.filter(r => r.type === "WITHDRAWAL").slice(0, 5);
+      if (!wds.length) {
+        wdStatusBox.innerHTML = "";
+        return;
+      }
+      wdStatusBox.innerHTML = wds.map(r => {
+        const cls = r.status === "Approved" ? "approved" : (r.status === "Rejected" ? "rejected" : "pending");
+        const label = r.status === "Approved" ? "Approved" : (r.status === "Rejected" ? "Rejected" : "Pending");
+        return `<div class="wd-pill ${cls}">${label}: ${r.method} • Rs. ${r.amount} (${r.account})</div>`;
+      }).join("");
     }
     function render() {
       const hasUser = Boolean(db.user);
@@ -329,10 +370,16 @@
       wBalance.textContent = "Rs. " + db.balance.toFixed(2);
       wPlan.textContent = plan ? plan.name : "None";
       wDaily.textContent = plan ? "Rs. " + plan.daily : "Rs. 0";
-      wApproved.textContent = "Rs. " + db.approvedWD;
       pendingInfo.textContent = db.pendingDeposit ? `${db.pendingDeposit.planName} (Rs. ${db.pendingDeposit.amount}) • Trx ID: ${db.pendingDeposit.tid} — Pending approval.` : "Deposit pending approval.";
-      doTaskBtn.disabled = !plan;
-      taskInfo.textContent = plan ? `${plan.name}: ${db.doneToday}/${plan.tasks} tasks done (Daily Rs. ${plan.daily})` : "";
+      const waiting = taskEndsAt > Date.now();
+      doTaskBtn.disabled = !plan || waiting || (plan && db.doneToday >= plan.tasks);
+      if (waiting) {
+        doTaskBtn.textContent = `Wait ${Math.ceil((taskEndsAt - Date.now()) / 1000)}s...`;
+      } else {
+        doTaskBtn.textContent = "Complete Task";
+      }
+      taskInfo.textContent = plan ? `${plan.name}: ${db.doneToday}/${plan.tasks} tasks done (Daily Rs. ${plan.daily}) • ${TASK_SECONDS}s per task` : "";
+      renderWDStatus();
       if (adminOpen) {
         adminReqs.innerHTML = db.reqs.length ? db.reqs.map(r => `<div class="req"><div><b>${r.type}</b> — ${r.user.name}</div><div>Rs. ${r.amount} ${r.tid ? "• Trx: " + r.tid : ""} ${r.method ? "• " + r.method + " " + r.account : ""} • <b>${r.status}</b></div><div class="row"><button class="ok" onclick="decide(${r.id},'Approved')">Approve</button><button class="bad" onclick="decide(${r.id},'Rejected')">Reject</button></div></div>`).join("") : `<div class="req">Koi request pending nahi hai.</div>`;
       }
