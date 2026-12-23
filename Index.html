@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EarnAdz</title>
+  <style>
+    :root {
+      --bg1: #ffd9e8;
+      --bg2: #fff6fa;
+      --primary: #e91e63;
+      --primary-dark: #ad1457;
+      --card: #ffffff;
+      --text: #1f1f24;
+      --muted: #666672;
+      --border: #f3c4d7;
+      --ok: #15803d;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: radial-gradient(circle at top, var(--bg1), var(--bg2) 65%);
+      color: var(--text); display: flex; justify-content: center; align-items: flex-start; padding: 16px;
+    }
+    .shell {
+      width: 100%; max-width: 450px; background: var(--card); border-radius: 26px;
+      box-shadow: 0 20px 50px rgba(173, 20, 87, 0.16); padding: 20px; border: 1px solid var(--border);
+      position: relative; overflow: hidden;
+    }
+    .toast {
+      position: relative; z-index: 20; background: #fff; border: 1px solid var(--border);
+      border-left: 5px solid var(--primary); border-radius: 16px; padding: 11px 14px; margin-bottom: 14px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.08); transform: translateY(-22px) scale(0.98); opacity: 0;
+      transition: transform 0.42s cubic-bezier(.22,1,.36,1), opacity 0.42s ease;
+    }
+    .toast.show { transform: translateY(0) scale(1); opacity: 1; }
+    .toast strong { display: block; font-size: 13px; color: var(--primary-dark); }
+    .toast span { font-size: 12px; color: var(--muted); }
+    .brand { text-align: center; margin-bottom: 14px; }
+    .brand h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; color: var(--primary-dark); }
+    .brand p { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .step {
+      text-align: center; padding: 9px 6px; border-radius: 13px; background: #fff0f6;
+      color: var(--muted); font-size: 12px; font-weight: 700; transition: all 0.25s ease;
+    }
+    .step.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; box-shadow: 0 6px 16px rgba(233, 30, 99, 0.28);
+    }
+    .screen { display: none; animation: fadeSlide 0.35s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateX(14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .field { margin-bottom: 11px; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #3a3a44; }
+    input {
+      width: 100%; padding: 11px 13px; border-radius: 13px;
+      border: 1.5px solid var(--border); font-size: 14px; outline: none; background: #fff;
+    }
+    input:focus { border-color: var(--primary); }
+    .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 14px; }
+    .plan {
+      border: 1.5px solid var(--border); border-radius: 16px; padding: 11px;
+      cursor: pointer; background: #fff; transition: all 0.2s ease;
+    }
+    .plan:hover { transform: translateY(-2px); }
+    .plan.selected { border-color: var(--primary); background: #fff3f8; box-shadow: 0 6px 16px rgba(233,30,99,0.12); }
+    .plan .name { font-weight: 800; color: var(--primary-dark); font-size: 14px; }
+    .plan .price { font-size: 17px; font-weight: 900; margin: 2px 0; }
+    .plan .meta { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .box {
+      background: #fff4f9; border: 1.5px dashed var(--primary);
+      border-radius: 16px; padding: 13px; font-size: 13px; margin-bottom: 13px; line-height: 1.55;
+    }
+    .btn {
+      width: 100%; border: none; border-radius: 14px; padding: 13px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; margin-top: 6px;
+    }
+    .btn.alt { background: #f8e5ee; color: var(--primary-dark); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat { background: #fff7fb; border: 1px solid var(--border); border-radius: 14px; padding: 11px; }
+    .stat small { display: block; font-size: 11px; color: var(--muted); }
+    .stat b { font-size: 16px; color: var(--primary-dark); }
+    .nav { display: flex; gap: 8px; margin-top: 18px; border-top: 1px solid #f4dce6; padding-top: 14px; }
+    .nav button {
+      flex: 1; padding: 9px; border-radius: 11px; border: 1px solid var(--border);
+      background: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .nav button.active { background: #ffe3ef; color: var(--primary-dark); }
+    .item {
+      border: 1px solid var(--border); border-radius: 13px; padding: 10px 12px;
+      margin-bottom: 8px; font-size: 12px; background: #fffafd;
+    }
+    .badge { font-weight: 800; }
+    .badge.Approved { color: var(--ok); }
+    .badge.Rejected { color: var(--bad); }
+    .badge.Pending { color: #b45309; }
+    .row-btns { display: flex; gap: 6px; margin-top: 8px; }
+    .row-btns button {
+      flex: 1; padding: 7px; border: none; border-radius: 9px;
+      font-weight: 800; font-size: 12px; cursor: pointer; color: #fff;
+    }
+    .ok { background: var(--ok); }
+    .bad { background: var(--bad); }
+    .err { color: var(--bad); font-size: 12px; font-weight: 700; margin-top: 6px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div id="toast" class="toast">
+      <strong id="toastTitle">EarnAdz</strong>
+      <span id="toastBody">Loading...</span>
+    </div>
+
+    <div class="brand">
+      <h1>EarnAdz</h1>
+      <p>Direct Registration • No Referral Code • Unlimited Withdrawal</p>
+    </div>
+
+    <div class="stepper">
+      <div class="step active" id="st1">1. Basic Hub</div>
+      <div class="step" id="st2">2. Payment</div>
+      <div class="step" id="st3">3. Dashboard</div>
+    </div>
+
+    <div class="screen active" id="sc1">
+      <div class="field"><label>Full Name</label><input id="name" placeholder="Apna poora naam likhein" /></div>
+      <div class="field"><label>Mobile Number</label><input id="phone" placeholder="03XXXXXXXXX" /></div>
+      <div class="field"><label>Email</label><input id="email" type="email" placeholder="name@example.com" /></div>
+      <div class="field"><label>Password</label><input id="pass" type="password" placeholder="Password banayein" /></div>
+      <button class="btn" onclick="toStep(2)">Next: Plans & JazzCash →</button>
+      <div class="err" id="err1"></div>
+    </div>
+    <div class="screen" id="sc2">
+      <label>Select Plan</label>
+      <div class="plans" id="plans"></div>
+
+      <div class="box">
+        <strong>JazzCash Deposit Details</strong><br />
+        Account Title: <strong>Najma Bibi</strong><br />
+        Number: <strong>03471441892</strong>
+      </div>
+
+      <div class="field"><label>JazzCash Transaction ID (TID)</label><input id="tid" placeholder="Payment TID enter karein" /></div>
+      <button class="btn" onclick="submitDeposit()">Submit Deposit & Registration</button>
+      <button class="btn alt" onclick="toStep(1)">← Back</button>
+      <div class="err" id="err2"></div>
+    </div>
+
+    <div class="screen" id="sc3">
+      <div class="stats">
+        <div class="stat"><small>Active Plan</small><b id="activePlan">Pending</b></div>
+        <div class="stat"><small>Balance</small><b id="balance">Rs. 0</b></div>
+      </div>
+      <div class="box" id="statusBox">
+        Aapki request <strong>Under Review</strong> mein hai. Admin approve karega to daily tasks unlock honge.
+      </div>
+      <button class="btn" id="taskBtn" onclick="completeTask()" disabled>Complete Today's Task</button>
+      <div class="field" style="margin-top:12px;">
+        <label>Withdrawal Amount (No Limit)</label>
+        <input id="wdAmt" type="number" min="1" placeholder="Koi bhi amount likhein" />
+      </div>
+      <button class="btn" onclick="requestWithdrawal()">Request Withdrawal</button>
+      <button class="btn alt" onclick="toStep(1)">New Member Signup</button>
+      <div class="err" id="err3"></div>
+    </div>
+
+    <div class="nav">
+      <button class="active" id="tabHistory" onclick="switchTab('history')">My Requests</button>
+      <button id="tabAdmin" onclick="switchTab('admin')">Admin Control</button>
+    </div>
+
+    <div id="secHistory" style="margin-top:10px;"></div>
+    <div id="secAdmin" style="display:none; margin-top:10px;"></div>
+  </div>
+  <script>
+    const FEEDBACK_USERS = [
+      { name: "Sana Malik", text: "Silver plan se start kiya, tasks bohot easy hain." },
+      { name: "Usman Ghani", text: "Gold plan ki rozana earning clear aur fast hai." },
+      { name: "Zainab Noor", text: "JazzCash deposit process seedha aur simple hai." }
+    ];
+
+    const PLANS = [
+      { id: "silver", name: "Silver", fee: 500, tasks: 2, label: "2 ads", daily: 150 },
+      { id: "gold", name: "Gold", fee: 800, tasks: 3, label: "3 ads", daily: 300 },
+      { id: "plan3", name: "Plan 3", fee: 1300, tasks: 5, label: "5 tasks", daily: 600 },
+      { id: "plan4", name: "Plan 4", fee: 1800, tasks: 8, label: "8 tasks", daily: 900 }
+    ];
+
+    const ADMIN_PIN = "2026";
+    let adminUnlocked = false;
+    let selectedPlan = PLANS[0];
+
+    let state = JSON.parse(localStorage.getItem("earnadz_v1") || "null") || {
+      member: null, activePlanId: null, balance: 0, tasksDoneToday: 0, requests: []
+    };
+    function save() {
+      localStorage.setItem("earnadz_v1", JSON.stringify(state));
+      renderAll();
+    }
+    function renderPlans() {
+      document.getElementById("plans").innerHTML = PLANS.map(p => `
+        <div class="plan ${p.id === selectedPlan.id ? "selected" : ""}" onclick="pickPlan('${p.id}')">
+          <div class="name">${p.name}</div>
+          <div class="price">Rs. ${p.fee}</div>
+          <div class="meta">${p.label}<br/>Daily: Rs. ${p.daily}</div>
+        </div>
+      `).join("");
+    }
+    function pickPlan(id) { selectedPlan = PLANS.find(p => p.id === id); renderPlans(); }
+    function toStep(n) {
+      if (n === 2) {
+        const name = document.getElementById("name").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        if (!name || !phone) { document.getElementById("err1").textContent = "Naam aur mobile number zaroori hai."; return; }
+        document.getElementById("err1").textContent = "";
+      }
+      [1,2,3].forEach(i => {
+        document.getElementById("st" + i).classList.toggle("active", i === n);
+        document.getElementById("sc" + i).classList.toggle("active", i === n);
+      });
+    }
+    function submitDeposit() {
+      const tid = document.getElementById("tid").value.trim();
+      if (!tid) { document.getElementById("err2").textContent = "JazzCash TID enter karein."; return; }
+      document.getElementById("err2").textContent = "";
+      const member = {
+        name: document.getElementById("name").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        email: document.getElementById("email").value.trim()
+      };
+      state.member = member;
+      state.requests.unshift({
+        id: Date.now() + Math.random(), type: "DEPOSIT", member,
+        planId: selectedPlan.id, planName: selectedPlan.name, amount: selectedPlan.fee, tid, status: "Pending"
+      });
+      save(); toStep(3);
+    }
+    function completeTask() {
+      const plan = PLANS.find(p => p.id === state.activePlanId);
+      if (!plan) return;
+      if (state.tasksDoneToday >= plan.tasks) { document.getElementById("err3").textContent = "Aaj ke tamam tasks poore ho chuke hain."; return; }
+      const perTask = Math.round(plan.daily / plan.tasks);
+      state.tasksDoneToday += 1; state.balance += perTask;
+      document.getElementById("err3").textContent = `Task complete! +Rs. ${perTask} add ho gaye.`;
+      save();
+    }
+    function requestWithdrawal() {
+      const amt = Number(document.getElementById("wdAmt").value);
+      if (!amt || amt <= 0) { document.getElementById("err3").textContent = "Valid withdrawal amount likhein."; return; }
+      document.getElementById("err3").textContent = "";
+      const member = state.member || { name: "Member", phone: "N/A" };
+      state.requests.unshift({ id: Date.now() + Math.random(), type: "WITHDRAWAL", member, amount: amt, status: "Pending" });
+      document.getElementById("wdAmt").value = "";
+      save();
+    }
+    function decide(id, status) {
+      const req = state.requests.find(r => r.id === id);
+      if (!req) return;
+      req.status = status;
+      if (req.type === "DEPOSIT" && status === "Approved") { state.activePlanId = req.planId; state.tasksDoneToday = 0; }
+      if (req.type === "WITHDRAWAL" && status === "Approved") { state.balance = Math.max(0, state.balance - req.amount); }
+      save();
+    }
+    function switchTab(tab) {
+      document.getElementById("tabHistory").classList.toggle("active", tab === "history");
+      document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
+      document.getElementById("secHistory").style.display = tab === "history" ? "block" : "none";
+      document.getElementById("secAdmin").style.display = tab === "admin" ? "block" : "none";
+      if (tab === "admin" && !adminUnlocked) {
+        const pin = prompt("Admin PIN enter karein:");
+        if (pin === ADMIN_PIN) adminUnlocked = true;
+        else { switchTab("history"); return; }
+      }
+      renderAll();
+    }
+    function renderAll() {
+      const plan = PLANS.find(p => p.id === state.activePlanId);
+      document.getElementById("activePlan").textContent = plan ? plan.name : "Pending";
+      document.getElementById("balance").textContent = "Rs. " + state.balance;
+      const taskBtn = document.getElementById("taskBtn");
+      if (plan) {
+        taskBtn.disabled = false;
+        taskBtn.textContent = `Complete Task (${state.tasksDoneToday}/${plan.tasks} • Rs. ${plan.daily}/day)`;
+        document.getElementById("statusBox").innerHTML = `Plan <strong>${plan.name}</strong> active hai. Rozana <strong>${plan.label}</strong> se <strong>Rs. ${plan.daily}</strong> earning.`;
+      } else {
+        taskBtn.disabled = true;
+        taskBtn.textContent = "Complete Today's Task (Approval Required)";
+      }
+      document.getElementById("secHistory").innerHTML = state.requests.length
+        ? state.requests.map(r => `<div class="item"><strong>${r.type}</strong> • Rs. ${r.amount} ${r.planName ? "(" + r.planName + ")" : ""} • <span class="badge ${r.status}">${r.status}</span></div>`).join("")
+        : `<div class="item">Abhi koi request nahi hai.</div>`;
+      if (adminUnlocked) {
+        document.getElementById("secAdmin").innerHTML = state.requests.length
+          ? state.requests.map(r => `
+              <div class="item">
+                <div><strong>${r.type}</strong> — ${r.member.name} (${r.member.phone})</div>
+                <div>Amount: Rs. ${r.amount} ${r.tid ? "• TID: " + r.tid : ""} • <span class="badge ${r.status}">${r.status}</span></div>
+                <div class="row-btns">
+                  <button class="ok" onclick="decide(${r.id}, 'Approved')">Approve</button>
+                  <button class="bad" onclick="decide(${r.id}, 'Rejected')">Reject</button>
+                </div>
+              </div>
+            `).join("")
+          : `<div class="item">Koi pending/history request nahi hai.</div>`;
+      }
+    }
+    let tIdx = 0;
+    function showToast() {
+      const item = FEEDBACK_USERS[tIdx % FEEDBACK_USERS.length];
+      tIdx++;
+      const el = document.getElementById("toast");
+      document.getElementById("toastTitle").textContent = item.name;
+      document.getElementById("toastBody").textContent = item.text;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 3500);
+    }
+    renderPlans(); save(); showToast(); setInterval(showToast, 4500);
+  </script>
+</body>
+</html>
