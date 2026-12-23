@@ -108,10 +108,12 @@
     .link-row { text-align: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
     .link-row button { border: none; background: none; color: var(--pink-dark); font-weight: 800; text-decoration: underline; cursor: pointer; }
     .bottom-nav {
+      display: none;
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
       width: 100%; max-width: 440px; background: #fff; border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 4px 10px; z-index: 40;
+      grid-template-columns: repeat(3, 1fr); padding: 8px 4px 10px; z-index: 40;
     }
+    .bottom-nav.show { display: grid; }
     .nav-item { border: none; background: none; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .nav-item.active { color: var(--pink-dark); }
   </style>
@@ -222,7 +224,7 @@
       </div>
     </section>
 
-    <nav class="bottom-nav">
+    <nav class="bottom-nav" id="bottomNav">
       <button class="nav-item active" id="nav-auth" onclick="openPage('auth')"><span>🔐</span>Account</button>
       <button class="nav-item" id="nav-plans" onclick="openPage('plans')"><span>💎</span>Plans</button>
       <button class="nav-item" id="nav-dashboard" onclick="openPage('dashboard')"><span>📊</span>Dashboard</button>
@@ -321,6 +323,8 @@
       save();
     }
     function render() {
+      const hasUser = Boolean(db.user);
+      bottomNav.classList.toggle("show", hasUser);
       const plan = PLANS.find(p => p.id === db.activePlanId);
       wBalance.textContent = "Rs. " + db.balance.toFixed(2);
       wPlan.textContent = plan ? plan.name : "None";
