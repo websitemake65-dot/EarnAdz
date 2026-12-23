@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EarnAdz</title>
+  <style>
+    :root {
+      --bg: #fff5f9;
+      --pink: #ff2b7d;
+      --pink-dark: #d81b60;
+      --pink-soft: #ffe3ee;
+      --card: #ffffff;
+      --text: #1e1e24;
+      --muted: #6d6d7a;
+      --border: #f5cfe0;
+      --ok: #15803d;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: linear-gradient(180deg, #ffdbe9, var(--bg) 35%, #ffffff);
+      color: var(--text); display: flex; justify-content: center;
+    }
+    .phone {
+      width: 100%; max-width: 440px; min-height: 100vh; background: var(--bg);
+      position: relative; padding-bottom: 84px; box-shadow: 0 0 40px rgba(216,27,96,0.12); overflow-x: hidden;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo { font-size: 22px; font-weight: 900; color: var(--pink-dark); letter-spacing: -0.4px; }
+    .tag { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .menu-btn {
+      border: 1px solid var(--border); background: var(--pink-soft); color: var(--pink-dark);
+      border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 50; display: none;
+    }
+    .backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: -340px; width: 320px; max-width: 88vw; height: 100vh;
+      background: #fff; z-index: 60; padding: 18px; overflow-y: auto;
+      box-shadow: -12px 0 32px rgba(0,0,0,0.16); transition: right 0.28s ease;
+    }
+    .drawer.open { right: 0; }
+    .toast {
+      margin: 12px 14px 0; background: #fff; border: 1.5px solid var(--border);
+      border-left: 5px solid var(--pink); border-radius: 18px; padding: 12px 14px;
+      box-shadow: 0 10px 24px rgba(216,27,96,0.1); display: flex; justify-content: space-between; gap: 10px;
+      transform: translateY(-14px); opacity: 0; transition: all 0.35s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast strong { display: block; font-size: 13px; color: var(--pink-dark); }
+    .toast span { font-size: 12px; color: var(--muted); }
+    .toast button { border: none; background: #ffe8f1; color: var(--pink-dark); border-radius: 8px; width: 26px; height: 26px; font-weight: 800; cursor: pointer; }
+    .page { display: none; padding: 14px; animation: pop 0.25s ease; }
+    .page.active { display: block; }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+      padding: 16px; margin-bottom: 12px; box-shadow: 0 8px 20px rgba(216,27,96,0.06);
+    }
+    .hero {
+      background: linear-gradient(135deg, #ff3b8d, #d81b60); color: #fff;
+      border-radius: 24px; padding: 20px; margin-bottom: 12px; box-shadow: 0 14px 28px rgba(216,27,96,0.24);
+    }
+    .hero small { opacity: 0.9; font-weight: 700; }
+    .hero h2 { margin: 6px 0 12px; font-size: 32px; letter-spacing: -0.5px; }
+    .hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mini { background: rgba(255,255,255,0.18); border-radius: 14px; padding: 9px; font-size: 11px; }
+    .mini b { display: block; font-size: 14px; margin-top: 2px; }
+    .input {
+      width: 100%; padding: 13px 14px; border-radius: 16px; border: 1.5px solid var(--border);
+      background: #fff; font-size: 14px; margin-bottom: 10px; outline: none;
+    }
+    .input:focus { border-color: var(--pink); }
+    .btn {
+      width: 100%; border: none; border-radius: 999px; padding: 14px; font-size: 15px; font-weight: 800;
+      color: #fff; background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      box-shadow: 0 10px 20px rgba(255,43,125,0.28); cursor: pointer;
+    }
+    .plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .plan-card {
+      background: #fff5f9; border: 2px solid var(--border); border-radius: 22px;
+      padding: 14px; text-align: center; cursor: pointer; transition: 0.2s;
+    }
+    .plan-card.active { border-color: var(--pink); background: #ffe9f2; transform: translateY(-2px); }
+    .plan-card.wide { grid-column: span 2; }
+    .badge { display: inline-block; background: var(--pink); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
+    .price { font-size: 22px; font-weight: 900; margin: 4px 0; }
+    .meta { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .pay-box { background: #fff4f8; border: 1.5px dashed var(--pink); border-radius: 18px; padding: 13px; font-size: 13px; line-height: 1.6; margin: 10px 0; }
+    .req { border: 1px solid var(--border); background: #fffafd; border-radius: 16px; padding: 11px 13px; margin-bottom: 8px; font-size: 12px; }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    .row button { flex: 1; border: none; border-radius: 10px; padding: 8px; font-weight: 800; color: #fff; cursor: pointer; }
+    .ok { background: var(--ok); } .bad { background: var(--bad); }
+    .msg { font-size: 12px; font-weight: 700; color: var(--pink-dark); min-height: 18px; margin-top: 6px; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 440px; background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 4px 10px; z-index: 40;
+    }
+    .nav-item { border: none; background: none; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .nav-item.active { color: var(--pink-dark); }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="topbar">
+      <div>
+        <div class="logo">EarnAdz</div>
+        <div class="tag">Grow Together • Earn Together</div>
+      </div>
+      <button class="menu-btn" onclick="toggleDrawer(true)">☰ Admin</button>
+    </div>
+
+    <div id="backdrop" class="backdrop" onclick="toggleDrawer(false)"></div>
+    <aside id="drawer" class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;color:var(--pink-dark);">Admin Panel</h3>
+        <button class="menu-btn" onclick="toggleDrawer(false)">✕</button>
+      </div>
+      <div id="adminLock">
+        <input class="input" id="adminPin" type="password" placeholder="Enter Admin PIN" />
+        <button class="btn" onclick="unlockAdmin()">Unlock</button>
+        <div class="msg" id="adminMsg"></div>
+      </div>
+      <div id="adminPanel" style="display:none;">
+        <div id="adminReqs"></div>
+      </div>
+    </aside>
+
+    <div id="toast" class="toast">
+      <div>
+        <strong id="toastName">EarnAdz</strong>
+        <span id="toastText">Loading feedback...</span>
+      </div>
+      <button onclick="hideToast()">✕</button>
+    </div>
+
+    <section class="page active" id="page-home">
+      <div class="card">
+        <h3 style="margin:0 0 12px;color:var(--pink-dark);">Create Account</h3>
+        <input class="input" id="rName" placeholder="Full Name" />
+        <input class="input" id="rEmail" type="email" placeholder="Email Address" />
+        <input class="input" id="rPass" type="password" placeholder="Password" />
+        <input class="input" id="rPass2" type="password" placeholder="Confirm Password" />
+        <button class="btn" onclick="createAccount()">+ Create Account →</button>
+        <div class="msg" id="homeMsg"></div>
+      </div>
+    </section>
+    <section class="page" id="page-plans">
+      <div class="card">
+        <h3 style="margin:0 0 10px;color:var(--pink-dark);">Select Plan</h3>
+        <div class="plans-grid" id="planList"></div>
+        <div class="pay-box">
+          <strong>JazzCash Deposit</strong><br />
+          Account Title: <strong>Najma Bibi</strong><br />
+          Number: <strong>03471441892</strong>
+        </div>
+        <input class="input" id="tidInput" placeholder="JazzCash Transaction ID (TID)" />
+        <button class="btn" onclick="submitDeposit()">Submit Deposit Request</button>
+        <div class="msg" id="planMsg"></div>
+      </div>
+    </section>
+    <section class="page" id="page-tasks">
+      <div class="card">
+        <h3 style="margin:0 0 6px;color:var(--pink-dark);">Daily Ads & Tasks</h3>
+        <p class="meta" id="taskInfo">Plan approve honay ke baad tasks unlock honge.</p>
+        <button class="btn" id="doTaskBtn" onclick="doTask()" disabled>Complete Task</button>
+        <div class="msg" id="taskMsg"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-wallet">
+      <div class="hero">
+        <small>Wallet Balance</small>
+        <h2 id="wBalance">Rs. 0.00</h2>
+        <div class="hero-grid">
+          <div class="mini">Plan<b id="wPlan">None</b></div>
+          <div class="mini">Daily<b id="wDaily">Rs. 0</b></div>
+          <div class="mini">Approved WD<b id="wApproved">Rs. 0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;color:var(--pink-dark);">Withdraw (No Limit)</h3>
+        <input class="input" id="wdInput" type="number" min="1" placeholder="Enter PKR amount" />
+        <button class="btn" onclick="requestWD()">Request Withdrawal</button>
+        <div class="msg" id="wdMsg"></div>
+      </div>
+    </section>
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-home" onclick="openPage('home')"><span>🏠</span>Home</button>
+      <button class="nav-item" id="nav-plans" onclick="openPage('plans')"><span>💎</span>Plans</button>
+      <button class="nav-item" id="nav-tasks" onclick="openPage('tasks')"><span>⚡</span>Tasks</button>
+      <button class="nav-item" id="nav-wallet" onclick="openPage('wallet')"><span>👛</span>Wallet</button>
+    </nav>
+  </div>
+
+  <script>
+    const FEEDBACKS = [
+      { name: "Saba", text: "EarnAdz ka design bohot clean hai, tasks asaan hain." },
+      { name: "Hamza", text: "Silver aur Gold plans clear hain, JazzCash deposit simple hai." },
+      { name: "Nadia", text: "No referral code aur fast setup bohot acha laga." }
+    ];
+    const PLANS = [
+      { id: "silver", name: "Silver", fee: 500, tasks: 2, label: "2 ads", daily: 150 },
+      { id: "gold", name: "Gold", fee: 800, tasks: 3, label: "3 ads", daily: 300 },
+      { id: "plan3", name: "Plan 3", fee: 1300, tasks: 5, label: "5 tasks", daily: 600 },
+      { id: "plan4", name: "Plan 4", fee: 1800, tasks: 8, label: "8 tasks", daily: 900 }
+    ];
+    const ADMIN_PIN = "2a4r3xi8@#$321";
+    let selectedPlan = PLANS[0], adminOpen = false;
+    let db = JSON.parse(localStorage.getItem("earnadz_pro_v2") || "null") || {
+      user: null, activePlanId: null, balance: 0, approvedWD: 0, doneToday: 0, reqs: []
+    };
+    function save() { localStorage.setItem("earnadz_pro_v2", JSON.stringify(db)); render(); }
+    function toggleDrawer(open) {
+      drawer.classList.toggle("open", open);
+      backdrop.classList.toggle("open", open);
+      render();
+    }
+    function openPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById("page-" + name).classList.add("active");
+      document.getElementById("nav-" + name).classList.add("active");
+      render();
+    }
+    function renderPlans() {
+      document.getElementById("planList").innerHTML = PLANS.map((p, i) => `
+        <div class="plan-card ${p.id === selectedPlan.id ? "active" : ""} ${i === 3 ? "wide" : ""}" onclick="pickPlan('${p.id}')">
+          ${p.id === selectedPlan.id ? '<div class="badge">Selected</div>' : ""}
+          <div style="font-weight:900;color:var(--pink-dark);">${p.name}</div>
+          <div class="price">Rs. ${p.fee}</div>
+          <div class="meta">${p.label} • Daily Rs. ${p.daily}</div>
+        </div>
+      `).join("");
+    }
+    function pickPlan(id) { selectedPlan = PLANS.find(p => p.id === id); renderPlans(); }
+    function createAccount() {
+      const name = rName.value.trim(), p1 = rPass.value, p2 = rPass2.value;
+      if (!name) return (homeMsg.textContent = "Name zaroori hai.");
+      if (p1 && p1 !== p2) return (homeMsg.textContent = "Password match nahi kar raha.");
+      db.user = { name, email: rEmail.value.trim() };
+      homeMsg.textContent = "Account ready! Ab Plans tab se deposit karein.";
+      save(); openPage("plans");
+    }
+    function submitDeposit() {
+      const tid = tidInput.value.trim();
+      if (!tid) return (planMsg.textContent = "JazzCash TID enter karein.");
+      db.reqs.unshift({ id: Date.now() + Math.random(), type: "DEPOSIT", user: db.user || { name: "Member" }, planId: selectedPlan.id, planName: selectedPlan.name, amount: selectedPlan.fee, tid, status: "Pending" });
+      tidInput.value = ""; planMsg.textContent = "Deposit submit ho gaya! Admin approval ka intezar karein.";
+      save(); openPage("wallet");
+    }
+    function doTask() {
+      const plan = PLANS.find(p => p.id === db.activePlanId);
+      if (!plan || db.doneToday >= plan.tasks) return (taskMsg.textContent = "Aaj ke tasks complete ho chuke hain.");
+      const earn = Math.round(plan.daily / plan.tasks);
+      db.doneToday += 1; db.balance += earn;
+      taskMsg.textContent = `+Rs. ${earn} wallet mein add ho gaye.`; save();
+    }
+    function requestWD() {
+      const amt = Number(wdInput.value);
+      if (!amt || amt <= 0) return (wdMsg.textContent = "Valid amount likhein.");
+      db.reqs.unshift({ id: Date.now() + Math.random(), type: "WITHDRAWAL", user: db.user || { name: "Member" }, amount: amt, status: "Pending" });
+      wdInput.value = ""; wdMsg.textContent = "Withdrawal request submit ho gayi."; save();
+    }
+    function unlockAdmin() {
+      if (adminPin.value === ADMIN_PIN) { adminOpen = true; adminLock.style.display = "none"; adminPanel.style.display = "block"; render(); }
+      else adminMsg.textContent = "Galat PIN.";
+    }
+    function decide(id, status) {
+      const r = db.reqs.find(x => x.id === id);
+      if (!r) return;
+      r.status = status;
+      if (r.type === "DEPOSIT" && status === "Approved") { db.activePlanId = r.planId; db.doneToday = 0; }
+      if (r.type === "WITHDRAWAL" && status === "Approved") { db.balance = Math.max(0, db.balance - r.amount); db.approvedWD += r.amount; }
+      save();
+    }
+    function render() {
+      const plan = PLANS.find(p => p.id === db.activePlanId);
+      wBalance.textContent = "Rs. " + db.balance.toFixed(2);
+      wPlan.textContent = plan ? plan.name : "Pending";
+      wDaily.textContent = plan ? "Rs. " + plan.daily : "Rs. 0";
+      wApproved.textContent = "Rs. " + db.approvedWD;
+      doTaskBtn.disabled = !plan;
+      taskInfo.textContent = plan ? `${plan.name}: ${db.doneToday}/${plan.tasks} tasks done (Daily Rs. ${plan.daily})` : "Plan approve honay ke baad tasks unlock honge.";
+      if (adminOpen) {
+        adminReqs.innerHTML = db.reqs.length ? db.reqs.map(r => `<div class="req"><div><b>${r.type}</b> — ${r.user.name}</div><div>Rs. ${r.amount} ${r.tid ? "• TID: " + r.tid : ""} • <b>${r.status}</b></div><div class="row"><button class="ok" onclick="decide(${r.id},'Approved')">Approve</button><button class="bad" onclick="decide(${r.id},'Rejected')">Reject</button></div></div>`).join("") : `<div class="req">Koi request pending nahi hai.</div>`;
+      }
+    }
+    let idx = 0, hideTimer;
+    function hideToast() { toast.classList.remove("show"); }
+    function cycleToast() {
+      const f = FEEDBACKS[idx++ % FEEDBACKS.length];
+      toastName.textContent = f.name; toastText.textContent = `"${f.text}"`;
+      toast.classList.add("show"); clearTimeout(hideTimer); hideTimer = setTimeout(hideToast, 4000);
+    }
+    renderPlans(); save(); cycleToast(); setInterval(cycleToast, 5000);
+  </script>
+</body>
+</html>
