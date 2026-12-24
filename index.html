@@ -17,7 +17,7 @@
       --ok: #15803d;
       --bad: #b91c1c;
     }
-        * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body {
       margin: 0; min-height: 100vh;
       background: linear-gradient(180deg, #ffdbe9, var(--bg) 35%, #ffffff);
@@ -69,7 +69,7 @@
     }
     .hero small { opacity: 0.9; font-weight: 700; }
     .hero h2 { margin: 6px 0 12px; font-size: 32px; letter-spacing: -0.5px; }
-    .hero-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .mini { background: rgba(255,255,255,0.18); border-radius: 14px; padding: 9px; font-size: 11px; }
     .mini b { display: block; font-size: 14px; margin-top: 2px; }
     .input, select {
@@ -107,14 +107,6 @@
     .msg { font-size: 12px; font-weight: 700; color: var(--pink-dark); min-height: 18px; margin-top: 6px; }
     .link-row { text-align: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
     .link-row button { border: none; background: none; color: var(--pink-dark); font-weight: 800; text-decoration: underline; cursor: pointer; }
-    .wd-status-box { margin-top: 10px; display: grid; gap: 8px; }
-    .wd-pill {
-      border-radius: 16px; padding: 11px 13px; font-size: 12px; font-weight: 800;
-      border: 1px solid var(--border); background: #fff8fb;
-    }
-    .wd-pill.pending { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
-    .wd-pill.approved { color: var(--ok); background: #dcfce7; border-color: #86efac; }
-    .wd-pill.rejected { color: var(--bad); background: #fee2e2; border-color: #fca5a5; }
     .bottom-nav {
       display: none;
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -128,34 +120,35 @@
 </head>
 <body>
   <div class="phone">
-    <div class="topbar">
+    <header class="topbar">
       <div>
         <div class="logo">EarnAdz</div>
-        <div class="tag">Grow Together • Earn Together</div>
+        <div class="tag" id="sessionTag">Supabase Connected</div>
       </div>
       <button class="menu-btn" onclick="toggleDrawer(true)">☰ Admin</button>
-    </div>
+    </header>
 
-    <div id="backdrop" class="backdrop" onclick="toggleDrawer(false)"></div>
-    <aside id="drawer" class="drawer">
+    <div class="backdrop" id="backdrop" onclick="toggleDrawer(false)"></div>
+    <aside class="drawer" id="drawer">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <h3 style="margin:0;color:var(--pink-dark);">Admin Panel</h3>
         <button class="menu-btn" onclick="toggleDrawer(false)">✕</button>
       </div>
       <div id="adminLock">
-        <input class="input" id="adminPin" type="password" placeholder="Enter Admin PIN" />
-        <button class="btn" onclick="unlockAdmin()">Unlock</button>
+        <p class="meta">Sirf <b>only77512@gmail.com</b> (admin_users) account se login karke Admin Panel khulega.</p>
+        <button class="btn" onclick="unlockAdmin()">Verify Admin Access</button>
         <div class="msg" id="adminMsg"></div>
       </div>
       <div id="adminPanel" style="display:none;">
         <div id="adminReqs"></div>
+        <button class="btn" style="margin-top:12px;background:#444;" onclick="signOutUser()">Sign Out</button>
       </div>
     </aside>
 
-    <div id="toast" class="toast">
+    <div class="toast" id="toast">
       <div>
-        <strong id="toastName">EarnAdz</strong>
-        <span id="toastText">Loading feedback...</span>
+        <strong id="toastName"></strong>
+        <span id="toastText"></span>
       </div>
       <button onclick="hideToast()">✕</button>
     </div>
@@ -164,7 +157,7 @@
         <h3 style="margin:0 0 12px;color:var(--pink-dark);">Create Account</h3>
         <input class="input" id="rName" placeholder="Full Name" />
         <input class="input" id="rEmail" type="email" placeholder="Email Address" />
-        <input class="input" id="rPass" type="password" placeholder="Password" />
+        <input class="input" id="rPass" type="password" placeholder="Password (min 6 chars)" />
         <input class="input" id="rPass2" type="password" placeholder="Confirm Password" />
         <button class="btn" onclick="createAccount()">+ Create Account →</button>
         <div class="msg" id="authMsg"></div>
@@ -199,6 +192,7 @@
         <div class="badge">Pending Verification</div>
         <h3 style="margin:8px 0;color:var(--pink-dark);">Deposit Pending Approval</h3>
         <p class="meta" id="pendingInfo">Aapki JazzCash Trx ID submit ho chuki hai. Admin approval ke baad dashboard open hoga.</p>
+        <button class="btn" style="margin-top:10px;" onclick="refreshBackendState()">Refresh Status</button>
       </div>
     </section>
 
@@ -209,6 +203,7 @@
         <div class="hero-grid">
           <div class="mini">Plan<b id="wPlan">None</b></div>
           <div class="mini">Daily<b id="wDaily">Rs. 0</b></div>
+          <div class="mini">Approved WD<b id="wApproved">Rs. 0</b></div>
         </div>
       </div>
       <div class="card">
@@ -228,7 +223,6 @@
         <input class="input" id="wdAmount" type="number" min="1" placeholder="Enter PKR amount" />
         <button class="btn" onclick="requestWD()">Request Withdrawal</button>
         <div class="msg" id="wdMsg"></div>
-        <div class="wd-status-box" id="wdStatusBox"></div>
       </div>
     </section>
 
@@ -238,7 +232,12 @@
       <button class="nav-item" id="nav-dashboard" onclick="openPage('dashboard')"><span>📊</span>Dashboard</button>
     </nav>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = "https://rzycwswjwcjhlowloykk.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_aij974qEOCHdAsZ9fQiwrA_oKe4btzG";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const FEEDBACKS = [
       { name: "Ayesha", text: "EarnAdz se buhat acha kama raha hu, buhat acha platform hai!" },
       { name: "Bilal", text: "EarnAdz se buhat acha kama raha hu, buhat acha platform hai!" },
@@ -250,17 +249,24 @@
       { id: "plan3", name: "Plan 3", fee: 1300, tasks: 5, label: "5 tasks", daily: 600 },
       { id: "plan4", name: "Plan 4", fee: 1800, tasks: 8, label: "8 tasks", daily: 900 }
     ];
-    const ADMIN_PIN = "2a4r3xi8@#$321";
-    const TASK_SECONDS = 10;
-    let selectedPlan = PLANS[0], wdMethod = "JazzCash", adminOpen = false, taskTimer = null, taskEndsAt = 0;
-    let db = JSON.parse(localStorage.getItem("earnadz_final_v1") || "null") || {
-      user: null, activePlanId: null, pendingDeposit: null, balance: 0, doneToday: 0, reqs: []
+
+    let selectedPlan = PLANS[0], wdMethod = "JazzCash", adminOpen = false, isAdmin = false;
+    let state = {
+      user: null, profile: null, activePlanId: null, pendingDeposit: null,
+      balance: 0, approvedWD: 0, doneToday: 0, reqs: []
     };
-    function save() { localStorage.setItem("earnadz_final_v1", JSON.stringify(db)); render(); }
-    function toggleDrawer(open) { drawer.classList.toggle("open", open); backdrop.classList.toggle("open", open); render(); }
-    function toggleAuthMode(isSignup) { signupBox.style.display = isSignup ? "block" : "none"; signinBox.style.display = isSignup ? "none" : "block"; }
+
+    function toggleDrawer(open) {
+      drawer.classList.toggle("open", open);
+      backdrop.classList.toggle("open", open);
+      if (open) unlockAdmin();
+    }
+    function toggleAuthMode(isSignup) {
+      signupBox.style.display = isSignup ? "block" : "none";
+      signinBox.style.display = isSignup ? "none" : "block";
+    }
     function openPage(name) {
-      if (name === "dashboard" && !db.activePlanId) name = db.pendingDeposit ? "pending" : "plans";
+      if (name === "dashboard" && !state.activePlanId) name = state.pendingDeposit ? "pending" : "plans";
       document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
       document.getElementById("page-" + name).classList.add("active");
@@ -280,119 +286,183 @@
       `).join("");
     }
     function pickPlan(id) { selectedPlan = PLANS.find(p => p.id === id); renderPlans(); }
-    function pickMethod(m) { wdMethod = m; mJazz.classList.toggle("active", m === "JazzCash"); mEasy.classList.toggle("active", m === "Easypaisa"); }
-    function createAccount() {
-      const name = rName.value.trim(), email = rEmail.value.trim(), p1 = rPass.value, p2 = rPass2.value;
-      if (!name || !email) return (authMsg.textContent = "Name aur email zaroori hai.");
-      if (p1 && p1 !== p2) return (authMsg.textContent = "Password match nahi kar raha.");
-      db.user = { name, email, pass: p1 };
-      authMsg.textContent = "Account created!";
-      save(); openPage("plans");
+    function pickMethod(m) {
+      wdMethod = m;
+      mJazz.classList.toggle("active", m === "JazzCash");
+      mEasy.classList.toggle("active", m === "Easypaisa");
     }
-    function signIn() {
-      const email = lEmail.value.trim();
-      if (!email) return (loginMsg.textContent = "Email enter karein.");
-      if (!db.user) db.user = { name: email.split("@")[0], email };
-      save(); openPage(db.activePlanId ? "dashboard" : (db.pendingDeposit ? "pending" : "plans"));
-    }
-    function submitDeposit() {
-      const tid = tidInput.value.trim();
-      if (!tid) return (planMsg.textContent = "JazzCash Trx ID enter karein.");
-      const req = { id: Date.now() + Math.random(), type: "DEPOSIT", user: db.user || { name: "Member" }, planId: selectedPlan.id, planName: selectedPlan.name, amount: selectedPlan.fee, tid, status: "Pending" };
-      db.reqs.unshift(req); db.pendingDeposit = req; tidInput.value = "";
-      save(); openPage("pending");
-    }
-    function doTask() {
-      const plan = PLANS.find(p => p.id === db.activePlanId);
-      if (!plan || db.doneToday >= plan.tasks) return (taskMsg.textContent = "Aaj ke tasks complete ho chuke hain.");
-      if (taskEndsAt > Date.now()) return;
-      taskEndsAt = Date.now() + TASK_SECONDS * 1000;
-      taskMsg.textContent = `Task chal raha hai... ${TASK_SECONDS}s wait karein.`;
-      render();
-      clearInterval(taskTimer);
-      taskTimer = setInterval(() => {
-        const left = Math.ceil((taskEndsAt - Date.now()) / 1000);
-        if (left > 0) {
-          doTaskBtn.textContent = `Wait ${left}s...`;
-          return;
-        }
-        clearInterval(taskTimer);
-        taskTimer = null;
-        taskEndsAt = 0;
-        const earn = Math.round(plan.daily / plan.tasks);
-        db.doneToday += 1;
-        db.balance += earn;
-        taskMsg.textContent = `+Rs. ${earn} wallet mein add ho gaye.`;
-        save();
-      }, 250);
-    }
-    function requestWD() {
-      const acc = wdAccount.value.trim(), amt = Number(wdAmount.value);
-      if (!acc || !amt || amt <= 0) return (wdMsg.textContent = "Account number aur amount likhein.");
-      if (amt > db.balance) return (wdMsg.textContent = "Wallet balance se zyada amount nahi ho sakti.");
-      db.reqs.unshift({ id: Date.now() + Math.random(), type: "WITHDRAWAL", user: db.user || { name: "Member" }, method: wdMethod, account: acc, holder: wdHolder.value.trim(), amount: amt, status: "Pending" });
-      wdAccount.value = ""; wdHolder.value = ""; wdAmount.value = "";
-      wdMsg.textContent = `${wdMethod} withdrawal request submit ho gayi (Pending).`; save();
-    }
-    function unlockAdmin() {
-      if (adminPin.value === ADMIN_PIN) { adminOpen = true; adminLock.style.display = "none"; adminPanel.style.display = "block"; render(); }
-      else adminMsg.textContent = "Galat PIN.";
-    }
-    function decide(id, status) {
-      const r = db.reqs.find(x => x.id === id);
-      if (!r) return;
-      r.status = status;
-      if (r.type === "DEPOSIT") {
-        if (status === "Approved") { db.activePlanId = r.planId; db.pendingDeposit = null; db.doneToday = 0; openPage("dashboard"); }
-        else db.pendingDeposit = null;
-      }
-      if (r.type === "WITHDRAWAL" && status === "Approved") {
-        db.balance = Math.max(0, db.balance - r.amount);
-      }
-      save();
-    }
-    function renderWDStatus() {
-      const wds = db.reqs.filter(r => r.type === "WITHDRAWAL").slice(0, 5);
-      if (!wds.length) {
-        wdStatusBox.innerHTML = "";
+
+    async function refreshBackendState() {
+      const { data: { user } } = await sb.auth.getUser();
+      state.user = user || null;
+      if (!user) {
+        isAdmin = false; adminOpen = false;
+        state.profile = null; state.activePlanId = null; state.pendingDeposit = null;
+        state.balance = 0; state.approvedWD = 0; state.doneToday = 0; state.reqs = [];
+        render();
         return;
       }
-      wdStatusBox.innerHTML = wds.map(r => {
-        const cls = r.status === "Approved" ? "approved" : (r.status === "Rejected" ? "rejected" : "pending");
-        const label = r.status === "Approved" ? "Approved" : (r.status === "Rejected" ? "Rejected" : "Pending");
-        return `<div class="wd-pill ${cls}">${label}: ${r.method} • Rs. ${r.amount} (${r.account})</div>`;
-      }).join("");
+
+      const { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      state.profile = prof || { name: user.email.split("@")[0], email: user.email };
+      state.activePlanId = prof?.active_plan_id || null;
+      state.balance = Number(prof?.balance || 0);
+      state.approvedWD = Number(prof?.approved_wd || 0);
+      state.doneToday = Number(prof?.done_today || 0);
+
+      const { data: adminRow } = await sb.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
+      isAdmin = Boolean(adminRow);
+
+      const { data: reqs } = await sb.from("requests").select("*").order("created_at", { ascending: false });
+      state.reqs = reqs || [];
+      state.pendingDeposit = state.reqs.find(r => r.type === "DEPOSIT" && r.status === "Pending" && r.user_id === user.id) || null;
+
+      render();
+    }
+    async function createAccount() {
+      const name = rName.value.trim(), email = rEmail.value.trim(), p1 = rPass.value, p2 = rPass2.value;
+      if (!name || !email || !p1) return (authMsg.textContent = "Name, email aur password zaroori hai.");
+      if (p1 !== p2) return (authMsg.textContent = "Password match nahi kar raha.");
+      authMsg.textContent = "Creating account...";
+      const { data, error } = await sb.auth.signUp({ email, password: p1 });
+      if (error) return (authMsg.textContent = error.message);
+      if (data.session) {
+        await sb.rpc("create_my_profile", { p_name: name });
+        await refreshBackendState();
+        authMsg.textContent = "Account created!";
+        openPage("plans");
+      } else {
+        authMsg.textContent = "Account ban gaya. Email confirm kar ke Sign In karein.";
+      }
+    }
+
+    async function signIn() {
+      const email = lEmail.value.trim(), pass = lPass.value;
+      if (!email || !pass) return (loginMsg.textContent = "Email aur password enter karein.");
+      loginMsg.textContent = "Signing in...";
+      const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) return (loginMsg.textContent = error.message);
+      await sb.rpc("create_my_profile", { p_name: email.split("@")[0] });
+      await refreshBackendState();
+      openPage(state.activePlanId ? "dashboard" : (state.pendingDeposit ? "pending" : "plans"));
+    }
+
+    async function signOutUser() {
+      await sb.auth.signOut();
+      toggleDrawer(false);
+      await refreshBackendState();
+      openPage("auth");
+    }
+
+    async function submitDeposit() {
+      const tid = tidInput.value.trim();
+      if (!state.user) return (planMsg.textContent = "Pehle Account mein Sign In karein.");
+      if (!tid) return (planMsg.textContent = "JazzCash Trx ID enter karein.");
+      planMsg.textContent = "Submitting...";
+      const { error } = await sb.rpc("submit_deposit_request", {
+        p_plan_id: selectedPlan.id,
+        p_plan_name: selectedPlan.name,
+        p_amount: selectedPlan.fee,
+        p_tid: tid
+      });
+      if (error) return (planMsg.textContent = error.message);
+      tidInput.value = "";
+      planMsg.textContent = "";
+      await refreshBackendState();
+      openPage("pending");
+    }
+    async function doTask() {
+      const plan = PLANS.find(p => p.id === state.activePlanId);
+      if (!plan) return (taskMsg.textContent = "Active plan nahi hai.");
+      const earn = Math.round(plan.daily / plan.tasks);
+      const { error } = await sb.rpc("complete_my_task", { p_tasks_limit: plan.tasks, p_earn: earn });
+      if (error) return (taskMsg.textContent = error.message);
+      taskMsg.textContent = `+Rs. ${earn} wallet mein add ho gaye.`;
+      await refreshBackendState();
+    }
+
+    async function requestWD() {
+      const acc = wdAccount.value.trim(), amt = Number(wdAmount.value);
+      if (!acc || !amt || amt <= 0) return (wdMsg.textContent = "Account number aur amount likhein.");
+      const { error } = await sb.rpc("submit_withdrawal_request", {
+        p_method: wdMethod,
+        p_account: acc,
+        p_holder: wdHolder.value.trim(),
+        p_amount: amt
+      });
+      if (error) return (wdMsg.textContent = error.message);
+      wdAccount.value = ""; wdHolder.value = ""; wdAmount.value = "";
+      wdMsg.textContent = `${wdMethod} withdrawal request submit ho gayi.`;
+      await refreshBackendState();
+    }
+
+    async function unlockAdmin() {
+      await refreshBackendState();
+      if (isAdmin) {
+        adminOpen = true;
+        adminLock.style.display = "none";
+        adminPanel.style.display = "block";
+        adminMsg.textContent = "";
+        render();
+      } else {
+        adminOpen = false;
+        adminLock.style.display = "block";
+        adminPanel.style.display = "none";
+        adminMsg.textContent = "Access denied: sirf admin_users account allow hai.";
+      }
+    }
+
+    async function decide(id, status) {
+      const { error } = await sb.rpc("admin_decide_request", { p_req_id: id, p_status: status });
+      if (error) return alert(error.message);
+      await refreshBackendState();
     }
     function render() {
-      const hasUser = Boolean(db.user);
+      const hasUser = Boolean(state.user);
       bottomNav.classList.toggle("show", hasUser);
-      const plan = PLANS.find(p => p.id === db.activePlanId);
-      wBalance.textContent = "Rs. " + db.balance.toFixed(2);
+      sessionTag.textContent = hasUser ? state.user.email : "Not signed in";
+
+      const plan = PLANS.find(p => p.id === state.activePlanId);
+      wBalance.textContent = "Rs. " + Number(state.balance || 0).toFixed(2);
       wPlan.textContent = plan ? plan.name : "None";
       wDaily.textContent = plan ? "Rs. " + plan.daily : "Rs. 0";
-      pendingInfo.textContent = db.pendingDeposit ? `${db.pendingDeposit.planName} (Rs. ${db.pendingDeposit.amount}) • Trx ID: ${db.pendingDeposit.tid} — Pending approval.` : "Deposit pending approval.";
-      const waiting = taskEndsAt > Date.now();
-      doTaskBtn.disabled = !plan || waiting || (plan && db.doneToday >= plan.tasks);
-      if (waiting) {
-        doTaskBtn.textContent = `Wait ${Math.ceil((taskEndsAt - Date.now()) / 1000)}s...`;
-      } else {
-        doTaskBtn.textContent = "Complete Task";
-      }
-      taskInfo.textContent = plan ? `${plan.name}: ${db.doneToday}/${plan.tasks} tasks done (Daily Rs. ${plan.daily}) • ${TASK_SECONDS}s per task` : "";
-      renderWDStatus();
-      if (adminOpen) {
-        adminReqs.innerHTML = db.reqs.length ? db.reqs.map(r => `<div class="req"><div><b>${r.type}</b> — ${r.user.name}</div><div>Rs. ${r.amount} ${r.tid ? "• Trx: " + r.tid : ""} ${r.method ? "• " + r.method + " " + r.account : ""} • <b>${r.status}</b></div><div class="row"><button class="ok" onclick="decide(${r.id},'Approved')">Approve</button><button class="bad" onclick="decide(${r.id},'Rejected')">Reject</button></div></div>`).join("") : `<div class="req">Koi request pending nahi hai.</div>`;
+      wApproved.textContent = "Rs. " + Number(state.approvedWD || 0);
+      pendingInfo.textContent = state.pendingDeposit
+        ? `${state.pendingDeposit.plan_name} (Rs. ${state.pendingDeposit.amount}) • Trx ID: ${state.pendingDeposit.tid} — Pending approval.`
+        : "Deposit pending approval.";
+
+      doTaskBtn.disabled = !plan || state.doneToday >= plan.tasks;
+      taskInfo.textContent = plan ? `${plan.name}: ${state.doneToday}/${plan.tasks} tasks done (Daily Rs. ${plan.daily})` : "";
+
+      if (adminOpen && isAdmin) {
+        adminReqs.innerHTML = state.reqs.length
+          ? state.reqs.map(r => `
+              <div class="req">
+                <div><b>${r.type}</b> — ${r.user_name || r.user_id}</div>
+                <div>Rs. ${r.amount} ${r.tid ? "• Trx: " + r.tid : ""} ${r.method ? "• " + r.method + " " + r.account : ""} • <b>${r.status}</b></div>
+                ${r.status === "Pending" ? `<div class="row"><button class="ok" onclick="decide('${r.id}','Approved')">Approve</button><button class="bad" onclick="decide('${r.id}','Rejected')">Reject</button></div>` : ""}
+              </div>
+            `).join("")
+          : `<div class="req">Koi request nahi hai.</div>`;
       }
     }
+
     let idx = 0, hideTimer;
     function hideToast() { toast.classList.remove("show"); }
     function cycleToast() {
       if (toast.style.display === "none") return;
       const f = FEEDBACKS[idx++ % FEEDBACKS.length];
-      toastName.textContent = f.name; toastText.textContent = `"${f.text}"`;
-      toast.classList.add("show"); clearTimeout(hideTimer); hideTimer = setTimeout(hideToast, 4000);
+      toastName.textContent = f.name;
+      toastText.textContent = `"${f.text}"`;
+      toast.classList.add("show");
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(hideToast, 4000);
     }
-    renderPlans(); save(); cycleToast(); setInterval(cycleToast, 5000);
+
+    renderPlans();
+    refreshBackendState();
+    cycleToast();
+    setInterval(cycleToast, 5000);
   </script>
 </body>
 </html>
